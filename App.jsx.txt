@@ -1,0 +1,935 @@
+// ... existing code ...
+// 內建常見台股與 ETF 基本面/財報資料庫（供一鍵同步與快速帶入，含布林通道 20MA ± 2SD 參數）
+const BUILTIN_STOCK_DB = {
+  '2330': {
+    ticker: '2330',
+    name: '台積電',
+    type: 'stock',
+    price: 1065,
+    prevClose: 1055,
+    bbUpper: 1110,
+    bbMid: 1055,
+    bbLower: 1000,
+    estEpsOrDiv: 52.5,
+    fairPeOrYield: 22.0,
+    fcfScore: 5,
+    fcfNote: '營業現金流極強，自由現金流連年正成長',
+    yoyGrowth: 32.5,
+    roeOrMargin: '毛利率 56.1% / ROE 29.8%',
+    sector: '半導體晶圓代工'
+  },
+  '00981A': {
+    ticker: '00981A',
+    name: '主動統一台股增長',
+    type: 'etf',
+    price: 11.45,
+    prevClose: 11.38,
+    bbUpper: 12.1,
+    bbMid: 11.55,
+    bbLower: 11.0,
+    estEpsOrDiv: 0.62,
+    fairPeOrYield: 5.0,
+    fcfScore: 4,
+    fcfNote: '主動選股聚焦高現金流與AI成長龍頭',
+    yoyGrowth: 24.0,
+    roeOrMargin: '成分股平均 ROE 22.4%',
+    sector: '主動式台股成長ETF'
+  },
+  '0050': {
+    ticker: '0050',
+    name: '元大台灣50',
+    type: 'etf',
+    price: 196.5,
+    prevClose: 195.8,
+    bbUpper: 204.0,
+    bbMid: 197.0,
+    bbLower: 190.0,
+    estEpsOrDiv: 6.8,
+    fairPeOrYield: 3.5,
+    fcfScore: 5,
+    fcfNote: '台灣前50大權值股，整體自由現金流穩健',
+    yoyGrowth: 18.5,
+    roeOrMargin: '追蹤臺灣50指數',
+    sector: '市值型指數ETF'
+  },
+  '00909': {
+    ticker: '00909',
+    name: '國泰數位支付服務',
+    type: 'etf',
+    price: 34.2,
+    prevClose: 34.5,
+    bbUpper: 34.3,
+    bbMid: 32.1,
+    bbLower: 29.9,
+    estEpsOrDiv: 1.15,
+    fairPeOrYield: 3.8,
+    fcfScore: 4,
+    fcfNote: '受惠加密資產與數位支付交易量回升',
+    yoyGrowth: 28.0,
+    roeOrMargin: '主題波動度較高',
+    sector: '全球數位支付主題ETF'
+  },
+  '2317': {
+    ticker: '2317',
+    name: '鴻海',
+    type: 'stock',
+    price: 214.0,
+    prevClose: 212.5,
+    bbUpper: 226.0,
+    bbMid: 215.0,
+    bbLower: 204.0,
+    estEpsOrDiv: 14.8,
+    fairPeOrYield: 16.0,
+    fcfScore: 4,
+    fcfNote: 'AI伺服器出貨放量，營運現金流穩步提升',
+    yoyGrowth: 21.0,
+    roeOrMargin: '毛利率 6.4% / ROE 11.2%',
+    sector: '電子代工與AI伺服器'
+  },
+  '2454': {
+    ticker: '2454',
+    name: '聯發科',
+    type: 'stock',
+    price: 1320,
+    prevClose: 1310,
+    bbUpper: 1395,
+    bbMid: 1325,
+    bbLower: 1255,
+    estEpsOrDiv: 68.0,
+    fairPeOrYield: 20.5,
+    fcfScore: 5,
+    fcfNote: '輕資產IC設計，高自由現金流轉化率',
+    yoyGrowth: 26.4,
+    roeOrMargin: '毛利率 48.5% / ROE 26.1%',
+    sector: 'IC設計'
+  },
+  '00878': {
+    ticker: '00878',
+    name: '國泰永續高股息',
+    type: 'etf',
+    price: 22.85,
+    prevClose: 22.8,
+    bbUpper: 23.6,
+    bbMid: 22.9,
+    bbLower: 22.2,
+    estEpsOrDiv: 1.85,
+    fairPeOrYield: 7.5,
+    fcfScore: 4,
+    fcfNote: '選股納入ESG與過去三年穩健獲利指標',
+    yoyGrowth: 11.2,
+    roeOrMargin: '預估年化殖利率 8.1%',
+    sector: '高股息ETF'
+  },
+  '0056': {
+    ticker: '0056',
+    name: '元大高股息',
+    type: 'etf',
+    price: 37.9,
+    prevClose: 37.85,
+    bbUpper: 39.2,
+    bbMid: 38.0,
+    bbLower: 36.8,
+    estEpsOrDiv: 3.1,
+    fairPeOrYield: 7.5,
+    fcfScore: 4,
+    fcfNote: '預測未來一年現金股利殖利率加權',
+    yoyGrowth: 12.8,
+    roeOrMargin: '預估年化殖利率 8.2%',
+    sector: '高股息ETF'
+  },
+  '00919': {
+    ticker: '00919',
+    name: '群益台灣精選高息',
+    type: 'etf',
+    price: 23.65,
+    prevClose: 23.55,
+    bbUpper: 24.5,
+    bbMid: 23.7,
+    bbLower: 22.9,
+    estEpsOrDiv: 2.15,
+    fairPeOrYield: 8.0,
+    fcfScore: 4,
+    fcfNote: '精選高股息與獲利成長兼具之台股標的',
+    yoyGrowth: 14.5,
+    roeOrMargin: '預估年化殖利率 9.1%',
+    sector: '高股息ETF'
+  },
+  '2881': {
+    ticker: '2881',
+    name: '富邦金',
+    type: 'stock',
+    price: 91.5,
+    prevClose: 90.8,
+    bbUpper: 95.0,
+    bbMid: 91.0,
+    bbLower: 87.0,
+    estEpsOrDiv: 9.2,
+    fairPeOrYield: 11.5,
+    fcfScore: 4,
+    fcfNote: '金控獲利王，資本適足率與配息能力佳',
+    yoyGrowth: 35.0,
+    roeOrMargin: 'ROE 16.5% / 金控獲利龍頭',
+    sector: '金融保險'
+  }
+};
+// ... existing code ...
+const STORAGE_KEY = 'ai_quant_portfolio_v3';
+
+// 格式化台股張數與零股顯示 (例如：1 張 + 250 股 / 350 股 (零股) / 0 股)
+// ... existing code ...
+  // 可用閒置現金基準（預設 TWD 2,500,000，支援 localStorage 自動還原）
+  const [idleCash, setIdleCash] = useState(() =>
+    typeof savedState?.idleCash === 'number' ? savedState.idleCash : 2500000
+  );
+  // 是否將「相對減碼釋出資金」自動計入本次可用現金池
+  const [includeTrimProceeds, setIncludeTrimProceeds] = useState(() =>
+    typeof savedState?.includeTrimProceeds === 'boolean' ? savedState.includeTrimProceeds : true
+  );
+  const [holdings, setHoldings] = useState(() =>
+    Array.isArray(savedState?.holdings) ? savedState.holdings : INITIAL_PORTFOLIO
+  );
+// ... existing code ...
+  // 自動儲存所有設定與庫存至 localStorage (Zero Data Loss)
+  useEffect(() => {
+    try {
+      const payload = {
+        idleCash,
+        includeTrimProceeds,
+        holdings,
+        weights,
+        riskMode,
+        minScoreThreshold,
+        trackIntervalSec,
+        updatedAt: new Date().toISOString()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // 忽略無痕模式或空間不足錯誤
+    }
+  }, [idleCash, includeTrimProceeds, holdings, weights, riskMode, minScoreThreshold, trackIntervalSec]);
+// ... existing code ...
+  // 量化核心計算引擎：即時股價連動估值 + 布林通道 (%B) + 條件式相對減碼
+  const analyzedHoldings = useMemo(() => {
+    const totalWeightSum = weights.valuation + weights.fcf + weights.growth || 100;
+    const totalMarketValue = holdings.reduce((acc, item) => acc + item.price * item.shares, 0);
+    const totalPortfolioValue = totalMarketValue + idleCash;
+
+    const preliminary = holdings.map((item) => {
+      const marketValue = item.price * item.shares;
+      const currentPct = totalPortfolioValue > 0 ? (marketValue / totalPortfolioValue) * 100 : 0;
+      const gapPct = item.targetPct - currentPct;
+
+      // 當日漲跌幅 (%)
+      const baseClose = item.prevClose || item.price;
+      const dailyChangePct = baseClose > 0 ? ((item.price - baseClose) / baseClose) * 100 : 0;
+
+      // 0. 布林通道 (Bollinger Bands, 20MA ± 2SD) 計算 %B
+      const bbMid = Number(item.bbMid) || item.price;
+      const bbUpper = Number(item.bbUpper) || Number((bbMid * 1.06).toFixed(2));
+      const bbLower = Number(item.bbLower) || Number((bbMid * 0.94).toFixed(2));
+      const bbSpan = bbUpper - bbLower;
+      const percentB = bbSpan > 0 ? (item.price - bbLower) / bbSpan : 0.5;
+
+      // 布林通道位階標籤與買進共振係數
+      let bbMultiplier = 1.0;
+      let bbLabel = '中軌區間';
+      if (percentB <= 0.25) {
+        bbMultiplier = 1.2;
+        bbLabel = '下軌超賣 (1.2x)';
+      } else if (percentB >= 0.90) {
+        bbMultiplier = 0.7;
+        bbLabel = '上軌過熱 (0.7x)';
+      }
+
+      // 1. 計算目前估值指標 & 安全邊際 (%)
+      let currentMetric = 0; // 個股為本益比 PE，ETF 為預估殖利率 %
+      let safetyMarginPct = 0;
+
+      if (item.type === 'stock') {
+        currentMetric = item.estEpsOrDiv > 0 ? item.price / item.estEpsOrDiv : 0;
+        safetyMarginPct =
+          item.fairPeOrYield > 0
+            ? ((item.fairPeOrYield - currentMetric) / item.fairPeOrYield) * 100
+            : 0;
+      } else {
+        currentMetric = item.price > 0 ? (item.estEpsOrDiv / item.price) * 100 : 0;
+        safetyMarginPct =
+          item.fairPeOrYield > 0
+            ? ((currentMetric - item.fairPeOrYield) / item.fairPeOrYield) * 100
+            : 0;
+      }
+
+      // 2. 分項標準化評分 (0 ~ 100 分)
+      const valScore = Math.max(20, Math.min(100, 70 + safetyMarginPct * 1.5));
+      const fcfNormScore = Math.max(20, Math.min(100, item.fcfScore * 20));
+      const growthNormScore = Math.max(20, Math.min(100, 50 + item.yoyGrowth * 1.6));
+
+      const compositeScore =
+        (valScore * weights.valuation +
+          fcfNormScore * weights.fcf +
+          growthNormScore * weights.growth) /
+        totalWeightSum;
+
+      // 3. 計算理想加碼金額 (TWD) 與 條件式相對減碼 (Relative Trimming)
+      let desiredBuyAmount = 0;
+      let trimPctOfHolding = 0; // 建議賣出佔該檔庫存 %
+      let trimAmount = 0;       // 預計可回收現金 (TWD)
+      let trimShares = 0;       // 建議賣出股數
+      let statusLabel = '觀察中';
+      let statusTone = 'neutral';
+
+      // 條件式相對減碼判斷：配置超標 >= 5% (gapPct <= -5) 且 (基本面轉弱/估值過熱 OR 突破布林上軌 %B >= 0.95)
+      if (gapPct <= -5) {
+        const isOverheatedOrWeak =
+          safetyMarginPct < -15 || compositeScore < 50 || percentB >= 0.95;
+
+        if (isOverheatedOrWeak && item.shares > 0 && marketValue > 0) {
+          // 計算超標應減碼金額（取超標缺口的一半至全額，避免過度交易，最高減碼該檔 50%）
+          const excessAmount = (Math.abs(gapPct) / 100) * totalPortfolioValue;
+          const trimIntensity = percentB >= 0.95 ? 0.75 : 0.6;
+          trimAmount = Math.min(marketValue * 0.5, excessAmount * trimIntensity);
+          trimShares = item.price > 0 ? Math.floor(trimAmount / item.price) : 0;
+          trimAmount = trimShares * item.price;
+          trimPctOfHolding = marketValue > 0 ? (trimAmount / marketValue) * 100 : 0;
+          statusLabel =
+            percentB >= 0.95 ? '觸及上軌超重・相對減碼' : '高估超配・建議相對減碼';
+          statusTone = 'trim';
+        } else {
+          statusLabel = '比重偏高・暫停加碼(續抱)';
+          statusTone = 'overweight';
+        }
+      } else if (gapPct <= 0.1) {
+        desiredBuyAmount = 0;
+        statusLabel = '比重已足・暫停加碼(續抱)';
+        statusTone = 'overweight';
+      } else if (compositeScore < minScoreThreshold) {
+        desiredBuyAmount = 0;
+        statusLabel = '基本面未達門檻・觀望';
+        statusTone = 'hold';
+      } else if (safetyMarginPct < -18) {
+        desiredBuyAmount = Math.max(
+          0,
+          ((gapPct * 0.25 * riskMultiplier * bbMultiplier) / 100) * totalPortfolioValue
+        );
+        statusLabel = '估值偏貴・極小額試單';
+        statusTone = 'hold';
+      } else {
+        const marginBoost = Math.max(0.65, Math.min(1.35, 1 + safetyMarginPct / 100));
+        const rawBuyPctOfTotal =
+          gapPct * (compositeScore / 100) * marginBoost * riskMultiplier * bbMultiplier;
+        const cappedBuyPctOfTotal = Math.max(0, Math.min(gapPct, rawBuyPctOfTotal));
+        desiredBuyAmount = (cappedBuyPctOfTotal / 100) * totalPortfolioValue;
+
+        if (percentB <= 0.25 && safetyMarginPct >= 0) {
+          statusLabel = '雙重共振(下軌+低估)・積極買';
+          statusTone = 'strong-buy';
+        } else if (percentB >= 0.90) {
+          statusLabel = '接近上軌・減緩追高待回測';
+          statusTone = 'buy';
+        } else if (safetyMarginPct >= 3 && compositeScore >= 75) {
+          statusLabel = '估值具吸引力・積極分批買';
+          statusTone = 'strong-buy';
+        } else {
+          statusLabel = '基本面穩健・定期逢低買';
+          statusTone = 'buy';
+        }
+      }
+
+      return {
+        ...item,
+        bbUpper,
+        bbMid,
+        bbLower,
+        percentB,
+        bbLabel,
+        bbMultiplier,
+        marketValue,
+        currentPct,
+        gapPct,
+        dailyChangePct,
+        currentMetric,
+        safetyMarginPct,
+        compositeScore,
+        desiredBuyAmount,
+        trimPctOfHolding,
+        trimAmount,
+        trimShares,
+        statusLabel,
+        statusTone
+      };
+    });
+
+    // 若開啟「計入相對減碼釋出資金」，則將減碼回收的現金納入可投入現金池
+    const totalTrimProceeds = preliminary.reduce((acc, item) => acc + item.trimAmount, 0);
+    const effectiveCashPool = idleCash + (includeTrimProceeds ? totalTrimProceeds : 0);
+
+    // 確保加總不超過有效可用現金池 (上限 100%)
+    const totalDesiredAmount = preliminary.reduce((acc, item) => acc + item.desiredBuyAmount, 0);
+    const cashCapScale =
+      totalDesiredAmount > effectiveCashPool && totalDesiredAmount > 0
+        ? effectiveCashPool / totalDesiredAmount
+        : 1;
+
+    return preliminary.map((item) => {
+      const recommendedBuyAmount = item.desiredBuyAmount * cashCapScale;
+      const recommendedBuyPct =
+        effectiveCashPool > 0 ? (recommendedBuyAmount / effectiveCashPool) * 100 : 0;
+      const recommendedShares = item.price > 0 ? Math.floor(recommendedBuyAmount / item.price) : 0;
+
+      return {
+        ...item,
+        recommendedBuyPct,
+        recommendedBuyAmount,
+        recommendedShares
+      };
+    });
+  }, [holdings, idleCash, includeTrimProceeds, weights, riskMultiplier, minScoreThreshold]);
+
+  // 總覽 KPI 統計數據
+  const portfolioSummary = useMemo(() => {
+    const totalMarketValue = analyzedHoldings.reduce((acc, item) => acc + item.marketValue, 0);
+    const totalPortfolioValue = totalMarketValue + idleCash;
+    const totalTargetPct = analyzedHoldings.reduce((acc, item) => acc + item.targetPct, 0);
+    const totalCurrentPct =
+      totalPortfolioValue > 0 ? (totalMarketValue / totalPortfolioValue) * 100 : 0;
+    const totalRecBuyPct = analyzedHoldings.reduce((acc, item) => acc + item.recommendedBuyPct, 0);
+    const totalRecBuyAmount = analyzedHoldings.reduce(
+      (acc, item) => acc + item.recommendedBuyAmount,
+      0
+    );
+    const totalTrimProceeds = analyzedHoldings.reduce((acc, item) => acc + item.trimAmount, 0);
+    const effectiveCashPool = idleCash + (includeTrimProceeds ? totalTrimProceeds : 0);
+    const remainingCashAfterBuy = Math.max(0, effectiveCashPool - totalRecBuyAmount);
+
+    const weightedHealthScore =
+      totalMarketValue > 0
+        ? analyzedHoldings.reduce(
+            (acc, item) => acc + item.compositeScore * (item.marketValue / totalMarketValue),
+            0
+          )
+        : analyzedHoldings.reduce((acc, item) => acc + item.compositeScore, 0) /
+          (analyzedHoldings.length || 1);
+
+    return {
+      totalMarketValue,
+      totalPortfolioValue,
+      totalTargetPct,
+      totalCurrentPct,
+      totalRecBuyPct,
+      totalRecBuyAmount,
+      totalTrimProceeds,
+      effectiveCashPool,
+      remainingCashAfterBuy,
+      weightedHealthScore
+    };
+  }, [analyzedHoldings, idleCash, includeTrimProceeds]);
+// ... existing code ...
+  // 複製今日建議下單清單（含買進與相對減碼）
+  const handleCopyOrderList = () => {
+    const buyList = analyzedHoldings.filter((h) => h.recommendedShares > 0);
+    const trimList = analyzedHoldings.filter((h) => h.trimShares > 0);
+    if (buyList.length === 0 && trimList.length === 0) {
+      triggerToast('目前沒有需要加碼或減碼的標的', 'info');
+      return;
+    }
+    const buyLines = buyList.map(
+      (h) =>
+        `• [買進] ${h.ticker} ${h.name} | 現價 $${h.price} (%B:${h.percentB.toFixed(
+          2
+        )}) | 建議買進：${formatTaiwanShares(h.recommendedShares)} (約 TWD ${Math.round(
+          h.recommendedBuyAmount
+        ).toLocaleString()}，佔現金池 ${h.recommendedBuyPct.toFixed(1)}%)`
+    );
+    const trimLines = trimList.map(
+      (h) =>
+        `• [減碼] ${h.ticker} ${h.name} | 現價 $${h.price} (%B:${h.percentB.toFixed(
+          2
+        )}) | 建議賣出：${formatTaiwanShares(h.trimShares)} (減碼 ${h.trimPctOfHolding.toFixed(
+          1
+        )}%，回收約 TWD ${Math.round(h.trimAmount).toLocaleString()})`
+    );
+    const text = `【今日 AI 雙重共振下單清單】\n可投入閒置資金：TWD ${idleCash.toLocaleString()}${
+      includeTrimProceeds && portfolioSummary.totalTrimProceeds > 0
+        ? ` (+減碼回收 TWD ${Math.round(portfolioSummary.totalTrimProceeds).toLocaleString()})`
+        : ''
+    }\n${[...trimLines, ...buyLines].join('\n')}`;
+    navigator.clipboard?.writeText(text);
+    setCopiedOrderList(true);
+    triggerToast('已複製今日建議下單清單（含買進與減碼）至剪貼簿！', 'success');
+    setTimeout(() => setCopiedOrderList(false), 2000);
+  };
+// ... existing code ...
+              properties: {
+                ticker: { type: 'STRING' },
+                price: { type: 'NUMBER' },
+                prevClose: { type: 'NUMBER' },
+                bbUpper: { type: 'NUMBER' },
+                bbMid: { type: 'NUMBER' },
+                bbLower: { type: 'NUMBER' },
+                estEpsOrDiv: { type: 'NUMBER' },
+                fairPeOrYield: { type: 'NUMBER' },
+                yoyGrowth: { type: 'NUMBER' },
+                fcfScore: { type: 'INTEGER' }
+              },
+              required: ['ticker', 'price', 'prevClose', 'estEpsOrDiv', 'fairPeOrYield', 'yoyGrowth', 'fcfScore']
+            }
+          }
+        }
+      };
+// ... existing code ...
+          if (aiData && aiData.price > 0) {
+            return {
+              ...item,
+              price: Number(aiData.price),
+              prevClose: Number(aiData.prevClose) || Number(aiData.price),
+              bbUpper: Number(aiData.bbUpper) || item.bbUpper,
+              bbMid: Number(aiData.bbMid) || item.bbMid,
+              bbLower: Number(aiData.bbLower) || item.bbLower,
+              estEpsOrDiv: Number(aiData.estEpsOrDiv) || item.estEpsOrDiv,
+              fairPeOrYield: Number(aiData.fairPeOrYield) || item.fairPeOrYield,
+              yoyGrowth: Number(aiData.yoyGrowth) ?? item.yoyGrowth,
+              fcfScore: Math.max(1, Math.min(5, Number(aiData.fcfScore) || item.fcfScore))
+            };
+          }
+          return item;
+        })
+      );
+// ... existing code ...
+        目前本益比或殖利率:
+          h.type === 'stock'
+            ? `PE ${h.currentMetric.toFixed(1)}倍 (合理PE ${h.fairPeOrYield}倍)`
+            : `殖利率 ${h.currentMetric.toFixed(2)}% (目標 ${h.fairPeOrYield}%)`,
+        布林通道位階: `%B=${h.percentB.toFixed(2)} (${h.bbLabel}, 上軌${h.bbUpper}/中軌${h.bbMid}/下軌${h.bbLower})`,
+        安全邊際: `${h.safetyMarginPct.toFixed(1)}%`,
+        自由現金流評分: `${h.fcfScore}/5 (${h.fcfNote})`,
+        財報YoY成長率: `${h.yoyGrowth}%`,
+        基本面綜合評分: `${h.compositeScore.toFixed(0)}分`,
+        建議動用閒置現金比例: `${h.recommendedBuyPct.toFixed(2)}%`,
+        建議買進金額: `TWD ${Math.round(h.recommendedBuyAmount).toLocaleString()}`,
+        建議相對減碼: h.trimShares > 0 ? `賣出 ${h.trimShares} 股 (回收 TWD ${Math.round(h.trimAmount).toLocaleString()})` : '無'
+      }));
+// ... existing code ...
+  // 匯出 Excel 相容 CSV 報表
+  const handleExportCSV = () => {
+    const headers = [
+      '代號',
+      '標的名稱',
+      '類型',
+      '即時市價(TWD)',
+      '當日漲跌幅(%)',
+      '布林上軌',
+      '布林中軌',
+      '布林下軌',
+      '布林%B',
+      '持有股數',
+      '目前市值(TWD)',
+      '目前配置(%)',
+      '目標配置(%)',
+      '配置缺口(%)',
+      '預估EPS或配息',
+      '目前PE或殖利率',
+      '合理PE或目標殖利率',
+      '估值安全邊際(%)',
+      '自由現金流評分(1-5)',
+      '財報成長率YoY(%)',
+      '基本面綜合評分',
+      'AI建議動用現金池(%)',
+      'AI建議買進金額(TWD)',
+      '建議買進股數',
+      '建議相對減碼(%)',
+      '建議減碼股數',
+      '預計減碼回收現金(TWD)',
+      '操作決策燈號'
+    ];
+
+    const rows = analyzedHoldings.map((h) => [
+      h.ticker,
+      h.name,
+      h.type === 'stock' ? '個股' : 'ETF',
+      h.price,
+      h.dailyChangePct.toFixed(2),
+      h.bbUpper,
+      h.bbMid,
+      h.bbLower,
+      h.percentB.toFixed(2),
+      h.shares,
+      Math.round(h.marketValue),
+      h.currentPct.toFixed(2),
+      h.targetPct.toFixed(2),
+      h.gapPct.toFixed(2),
+      h.estEpsOrDiv,
+      h.currentMetric.toFixed(2),
+      h.fairPeOrYield,
+      h.safetyMarginPct.toFixed(2),
+      h.fcfScore,
+      h.yoyGrowth,
+      h.compositeScore.toFixed(1),
+      h.recommendedBuyPct.toFixed(2),
+      Math.round(h.recommendedBuyAmount),
+      h.recommendedShares,
+      h.trimPctOfHolding.toFixed(1),
+      h.trimShares,
+      Math.round(h.trimAmount),
+      h.statusLabel
+    ]);
+// ... existing code ...
+              {/* 快速增減按鈕 & 計入減碼釋出資金開關 */}
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs text-slate-300 mr-1">快速調整：</span>
+                {[
+                  { label: '+10萬', delta: 100000 },
+                  { label: '+50萬', delta: 500000 },
+                  { label: '+100萬', delta: 1000000 }
+                ].map((btn) => (
+                  <button
+                    key={btn.label}
+                    type="button"
+                    onClick={() => setIdleCash((prev) => prev + btn.delta)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/40 transition cursor-pointer"
+                  >
+                    {btn.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setIdleCash(0)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/40 transition cursor-pointer"
+                >
+                  歸零
+                </button>
+
+                <label className="ml-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-amber-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeTrimProceeds}
+                    onChange={(e) => setIncludeTrimProceeds(e.target.checked)}
+                    className="accent-amber-400 rounded cursor-pointer"
+                  />
+                  <span>
+                    計入相對減碼釋出資金
+                    {portfolioSummary.totalTrimProceeds > 0
+                      ? ` (+$${Math.round(portfolioSummary.totalTrimProceeds).toLocaleString()})`
+                      : ''}
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* 右側：總資產與本次資金動用摘要 KPI */}
+            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/15">
+                <div className="text-[11px] text-slate-300 flex items-center gap-1">
+                  <Briefcase className="w-3.5 h-3.5 text-sky-300" />
+                  <span>目前庫存市值</span>
+                </div>
+                <div className="font-mono font-bold text-base sm:text-lg text-white mt-1">
+                  ${Math.round(portfolioSummary.totalMarketValue).toLocaleString()}
+                </div>
+                <div className="text-[11px] text-sky-300 font-mono mt-0.5">
+                  佔總資產 {portfolioSummary.totalCurrentPct.toFixed(1)}%
+                </div>
+              </div>
+
+              <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3.5 border border-white/15">
+                <div className="text-[11px] text-slate-300 flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>總資產規模</span>
+                </div>
+                <div className="font-mono font-bold text-base sm:text-lg text-white mt-1">
+                  ${Math.round(portfolioSummary.totalPortfolioValue).toLocaleString()}
+                </div>
+                <div className="text-[11px] text-emerald-300 font-mono mt-0.5">
+                  健康度 {portfolioSummary.weightedHealthScore.toFixed(0)} 分
+                </div>
+              </div>
+
+              <div className="col-span-2 sm:col-span-1 bg-amber-400/15 backdrop-blur-xs rounded-xl p-3.5 border border-amber-400/40">
+                <div className="text-[11px] text-amber-200 font-semibold">本次建議動用</div>
+                <div className="font-mono font-extrabold text-lg sm:text-xl text-amber-300 mt-1">
+                  {portfolioSummary.totalRecBuyPct.toFixed(1)}%
+                </div>
+                <div className="text-[11px] text-amber-100 font-mono mt-0.5 truncate">
+                  約 ${Math.round(portfolioSummary.totalRecBuyAmount).toLocaleString()}
+                </div>
+                <div className="text-[10px] text-slate-300 font-mono mt-0.5 truncate">
+                  剩餘現金 ${Math.round(portfolioSummary.remainingCashAfterBuy).toLocaleString()}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+// ... existing code ...
+              <thead>
+                <tr className="bg-slate-100/90 text-slate-600 text-xs font-semibold border-b border-slate-200">
+                  <th className="py-3 px-4 whitespace-nowrap">標的代號 / 名稱</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-right">即時市價 / 漲跌</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-center">布林通道 %B (20MA)</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-right">持有股數</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-right">目前市值 / 佔比</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-right">目標配置 %</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-right">配置缺口</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-right">
+                    即時估值 (PE / 殖利率)
+                  </th>
+                  <th className="py-3 px-3 whitespace-nowrap text-center">自由現金流 / 財報YoY</th>
+                  <th className="py-3 px-3 whitespace-nowrap text-center">基本面評分</th>
+                  <th className="py-3 px-4 whitespace-nowrap text-right bg-blue-50/80 text-blue-900">
+                    買進 / 減碼 %
+                  </th>
+                  <th className="py-3 px-4 whitespace-nowrap text-right bg-blue-50/80 text-blue-900">
+                    建議操作金額 (股數)
+                  </th>
+                  <th className="py-3 px-4 whitespace-nowrap text-center">操作燈號</th>
+                  <th className="py-3 px-2 whitespace-nowrap text-center">操作</th>
+                </tr>
+              </thead>
+// ... existing code ...
+                      {/* 即時市價 (含台股紅漲綠跌閃爍回饋與漲跌幅) */}
+                      <td
+                        className={`py-3.5 px-3 whitespace-nowrap text-right transition-colors duration-500 ${
+                          flashState === 'up'
+                            ? 'bg-rose-100/90'
+                            : flashState === 'down'
+                            ? 'bg-emerald-100/90'
+                            : ''
+                        }`}
+                      >
+                        <input
+                          type="number"
+                          step="0.05"
+                          min="0"
+                          value={item.price}
+                          onChange={(e) =>
+                            handleUpdateHolding(
+                              item.id,
+                              'price',
+                              Math.max(0, Number(e.target.value))
+                            )
+                          }
+                          className={`w-24 text-right font-mono font-bold rounded-lg px-2 py-1 text-xs border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                            isUp
+                              ? 'text-rose-600 bg-rose-50/60 border-rose-200'
+                              : isDown
+                              ? 'text-emerald-600 bg-emerald-50/60 border-emerald-200'
+                              : 'text-slate-800 bg-amber-50/70 border-amber-200/80'
+                          }`}
+                        />
+                        <div className="mt-1 flex justify-end">
+                          <span
+                            className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded ${
+                              isUp
+                                ? 'bg-rose-100 text-rose-700'
+                                : isDown
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : 'bg-slate-100 text-slate-500'
+                            }`}
+                          >
+                            {isUp ? '▲' : isDown ? '▼' : '▬'}{' '}
+                            {item.dailyChangePct >= 0
+                              ? `+${item.dailyChangePct.toFixed(2)}%`
+                              : `${item.dailyChangePct.toFixed(2)}%`}
+                          </span>
+                        </div>
+                      </td>
+
+                      {/* 布林通道 %B 視覺化進度條 */}
+                      <td className="py-3.5 px-3 whitespace-nowrap text-center">
+                        <div className="w-32 mx-auto">
+                          <div className="flex justify-between text-[10px] font-mono mb-1">
+                            <span className="text-slate-400">下 {item.bbLower}</span>
+                            <span
+                              className={`font-bold ${
+                                item.percentB <= 0.25
+                                  ? 'text-emerald-600'
+                                  : item.percentB >= 0.90
+                                  ? 'text-rose-600'
+                                  : 'text-blue-600'
+                              }`}
+                            >
+                              %B {(item.percentB * 100).toFixed(0)}%
+                            </span>
+                            <span className="text-slate-400">上 {item.bbUpper}</span>
+                          </div>
+                          <div className="h-2 w-full bg-slate-200 rounded-full overflow-hidden relative">
+                            <div
+                              className={`h-full rounded-full transition-all duration-300 ${
+                                item.percentB <= 0.25
+                                  ? 'bg-emerald-500'
+                                  : item.percentB >= 0.90
+                                  ? 'bg-rose-500'
+                                  : 'bg-blue-500'
+                              }`}
+                              style={{
+                                width: `${Math.max(4, Math.min(100, item.percentB * 100))}%`
+                              }}
+                            />
+                          </div>
+                          <div className="text-[10px] text-slate-500 mt-0.5 font-medium">
+                            {item.bbLabel}
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* 持有股數 (可編輯) */}
+// ... existing code ...
+                      {/* AI 建議買進 / 相對減碼 % */}
+                      <td className="py-3.5 px-4 whitespace-nowrap text-right bg-blue-50/40 font-mono">
+                        {item.trimShares > 0 ? (
+                          <>
+                            <div className="text-base font-extrabold text-rose-600">
+                              -{item.trimPctOfHolding.toFixed(1)}%
+                            </div>
+                            <div className="text-[10px] text-rose-500 font-semibold">
+                              建議相對減碼
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div
+                              className={`text-base font-extrabold ${
+                                item.recommendedBuyPct > 0 ? 'text-blue-700' : 'text-slate-400'
+                              }`}
+                            >
+                              {item.recommendedBuyPct > 0
+                                ? `+${item.recommendedBuyPct.toFixed(2)}%`
+                                : '0.00%'}
+                            </div>
+                            <div className="text-[10px] text-slate-400">佔可用現金池</div>
+                          </>
+                        )}
+                      </td>
+
+                      {/* 建議加碼 / 減碼金額與股數 */}
+                      <td className="py-3.5 px-4 whitespace-nowrap text-right bg-blue-50/40 font-mono">
+                        {item.trimShares > 0 ? (
+                          <>
+                            <div className="text-xs font-bold text-rose-700">
+                              回收 TWD {Math.round(item.trimAmount).toLocaleString()}
+                            </div>
+                            <div className="text-[11px] text-rose-600 font-semibold mt-0.5">
+                              賣出 {formatTaiwanShares(item.trimShares)}
+                            </div>
+                          </>
+                        ) : (
+                          <>
+                            <div
+                              className={`text-xs font-bold ${
+                                item.recommendedBuyAmount > 0 ? 'text-slate-900' : 'text-slate-400'
+                              }`}
+                            >
+                              TWD {Math.round(item.recommendedBuyAmount).toLocaleString()}
+                            </div>
+                            <div className="text-[11px] text-blue-600 font-semibold mt-0.5">
+                              {item.recommendedShares > 0
+                                ? formatTaiwanShares(item.recommendedShares)
+                                : '0 股'}
+                            </div>
+                          </>
+                        )}
+                      </td>
+
+                      {/* 操作決策燈號 */}
+                      <td className="py-3.5 px-4 whitespace-nowrap text-center">
+                        <span
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            item.statusTone === 'strong-buy'
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                              : item.statusTone === 'buy'
+                              ? 'bg-blue-100 text-blue-800 border border-blue-200'
+                              : item.statusTone === 'trim'
+                              ? 'bg-rose-100 text-rose-800 border border-rose-200'
+                              : item.statusTone === 'overweight'
+                              ? 'bg-orange-100 text-orange-800 border border-orange-200'
+                              : 'bg-amber-100 text-amber-800 border border-amber-200'
+                          }`}
+                        >
+                          {item.statusLabel}
+                        </span>
+                      </td>
+// ... existing code ...
+                {analyzedHoldings.length === 0 && (
+                  <tr>
+                    <td colSpan={14} className="py-10 text-center text-slate-400 text-sm">
+                      目前投資組合沒有任何標的，請從上方輸入台股或 ETF 代號（如 2330、00981A）加入。
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* 3.5 今日建議下單清單 (含買進與相對減碼張數/零股) */}
+        <section className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                <ClipboardList className="w-5 h-5 text-emerald-600" />
+                今日建議下單清單（買進加碼 ＋ 相對減碼）
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                結合布林通道 %B 與基本面雙重共振，可直接對照券商 App 進行整股或零股下單
+              </p>
+            </div>
+// ... existing code ...
+          {analyzedHoldings.filter((h) => h.recommendedShares > 0 || h.trimShares > 0).length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {analyzedHoldings
+                .filter((h) => h.trimShares > 0)
+                .map((h) => (
+                  <div
+                    key={`trim-${h.id}`}
+                    className="p-3.5 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-bold text-slate-900">
+                        {h.ticker} {h.name}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md border border-rose-200">
+                        減碼 -{h.trimPctOfHolding.toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="mt-2.5 pt-2 border-t border-rose-200/70">
+                      <div className="text-sm font-mono font-extrabold text-rose-700">
+                        賣出 {formatTaiwanShares(h.trimShares)}
+                      </div>
+                      <div className="text-xs font-mono text-slate-600 mt-0.5">
+                        現價 ${h.price} (%B {(h.percentB * 100).toFixed(0)}%) ・ 回收 ${Math.round(h.trimAmount).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+              {analyzedHoldings
+                .filter((h) => h.recommendedShares > 0)
+                .map((h) => (
+                  <div
+                    key={`buy-${h.id}`}
+                    className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col justify-between"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono font-bold text-slate-900">
+                        {h.ticker} {h.name}
+                      </span>
+                      <span className="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100">
+                        +{h.recommendedBuyPct.toFixed(1)}% 現金池
+                      </span>
+                    </div>
+                    <div className="mt-2.5 pt-2 border-t border-slate-200/70">
+                      <div className="text-sm font-mono font-extrabold text-emerald-700">
+                        買進 {formatTaiwanShares(h.recommendedShares)}
+                      </div>
+                      <div className="text-xs font-mono text-slate-500 mt-0.5">
+                        現價 ${h.price} (%B {(h.percentB * 100).toFixed(0)}%) ・ 約 ${Math.round(h.recommendedBuyAmount).toLocaleString()}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          ) : (
+            <div className="text-center py-6 text-sm text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+              目前沒有符合買進或減碼條件的標的（可能皆已達目標配置或可用閒置現金為 0）
+            </div>
+          )}
+        </section>
+// ... existing code ...
